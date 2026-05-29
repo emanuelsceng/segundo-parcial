@@ -1,0 +1,8 @@
+{
+	"SourceFiles": [
+		"D:\\UnrealProjects\\navesUSFX\\Source\\NavesUSFX2026\\NavesUSFX2026.Build.cs",
+		"D:\\UnrealProjects\\navesUSFX\\Source\\NavesUSFX2026.Target.cs",
+		"D:\\UnrealProjects\\navesUSFX\\Source\\NavesUSFX2026Editor.Target.cs"
+	],
+	"EngineVersion": "4.27.2"
+}

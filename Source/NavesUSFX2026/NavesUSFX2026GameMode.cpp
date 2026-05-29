@@ -7,28 +7,48 @@
 #include "Bloque.h"
 #include "Bonus.h" // Agrega esta línea al inicio del archivo para incluir la definición completa de ABonus
 #include "EnemigoAnimal.h"
-
-
+#include "FabricaPowerUpsConcreta.h"
+#include "FacadeCombate.h"
 ANavesUSFX2026GameMode::ANavesUSFX2026GameMode()
 {
 	// set default pawn class to our character class
-	DefaultPawnClass = ANavesUSFX2026Pawn::StaticClass();
-    GeneradorLaberintoInstancia = CreateDefaultSubobject<AGeneradorLaberinto>(TEXT("GeneradorLaberinto"));
-
+    DefaultPawnClass = ANavesUSFX2026Pawn::StaticClass();
     //GeneradorLaberintoClass = AGeneradorLaberinto::StaticClass();
 }
 
 void ANavesUSFX2026GameMode::BeginPlay()
 {
 	Super::BeginPlay();
-	
-	
-    if (!GetWorld())
+
+    UWorld* const World = GetWorld();
+    if (!World)
     {
         UE_LOG(LogTemp, Error, TEXT("GameMode: World no valido."));
         return;
     }
 
+    AFabricaPowerUps* Fabrica = World->SpawnActor<AFabricaPowerUpsConcreta>(
+        AFabricaPowerUpsConcreta::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator);
+
+    if (Fabrica)
+    {
+        // Cada power-up en una posición distinta del escenario
+        Fabrica->OrdenarPowerUp(TEXT("VidaExtra"), FVector(200.f, -150.f, 150.f));
+        Fabrica->OrdenarPowerUp(TEXT("Escudo"), FVector(400.f, 200.f, 150.f));
+        Fabrica->OrdenarPowerUp(TEXT("Velocidad"), FVector(-300.f, 250.f, 150.f));
+        Fabrica->OrdenarPowerUp(TEXT("MejoraDisparo"), FVector(-200.f, -300.f, 150.f));
+
+        UE_LOG(LogTemp, Warning, TEXT("GameMode: 4 Power-ups creados en el mapa."));
+    }
+    // 2. NUEVO CODIGO: Configurar el Facade de Combate
+    AFacadeCombate* SistemaCombate = World->SpawnActor<AFacadeCombate>(AFacadeCombate::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+
+    if (SistemaCombate)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("GameMode: Inicializando sistema de combate..."));
+        SistemaCombate->IniciarCombate(3); // Crea 3 enemigos para iniciar la oleada
+    }
     /*
     if (!GeneradorLaberintoClass)
     {

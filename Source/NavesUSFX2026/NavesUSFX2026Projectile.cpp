@@ -4,8 +4,9 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Components/StaticMeshComponent.h"
-#include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/StaticMesh.h"
+#include "FacadeCombate.h"
+#include "Kismet/GameplayStatics.h"
 
 ANavesUSFX2026Projectile::ANavesUSFX2026Projectile() 
 {
@@ -40,6 +41,14 @@ void ANavesUSFX2026Projectile::OnHit(UPrimitiveComponent* HitComp, AActor* Other
 	{
 		OtherComp->AddImpulseAtLocation(GetVelocity() * 20.0f, GetActorLocation());
 	}
-
+	//Delegar el impacto a la fachada de combate
+	if (OtherActor != nullptr && OtherActor != this)
+	{
+		AFacadeCombate* Fachada = Cast<AFacadeCombate>(UGameplayStatics::GetActorOfClass(GetWorld(), AFacadeCombate::StaticClass()));
+		if (Fachada)
+		{
+			Fachada->ProcesarImpacto(OtherActor, 30.0f); // 30.0f es el DanioBase
+		}
+	}
 	Destroy();
 }

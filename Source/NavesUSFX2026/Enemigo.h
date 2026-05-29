@@ -7,7 +7,7 @@
 
 #include "Enemigo.generated.h"
 
-class UStaticMeshComponent;;
+class UStaticMeshComponent;
 
 UCLASS()
 class NAVESUSFX2026_API AEnemigo : public AActor
@@ -25,8 +25,15 @@ private:
 public:	
 	// Sets default values for this actor's properties
 	AEnemigo();
-
+	UPROPERTY(VisibleAnywhere)
 	UStaticMeshComponent* mallaEnemigo;
+
+	// Interfaz pública de combate
+	void RecibirDanio(float DanioRecibido);
+	bool EstaVivo() const;
+	float ObtenerDanioDeAtaque() const;
+	float ObtenerEnergia() const;
+	float ObtenerDefensa() const;
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

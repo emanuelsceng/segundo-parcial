@@ -46,10 +46,17 @@ ANavesUSFX2026Pawn::ANavesUSFX2026Pawn()
 
 	// Movement
 	MoveSpeed = 1000.0f;
+	MoveSpeedBase = 1000.0f;   // guardamos la base para restaurar tras boost
+
 	// Weapon
 	GunOffset = FVector(90.f, 0.f, 0.f);
 	FireRate = 0.1f;
 	bCanFire = true;
+	// Stats iniciales
+	VidasActuales = 3;
+	bEscudoActivo = false;
+	bMejoraDisparoActiva = false;
+	VelocidadMultiplicador = 2.0f; // duplica la velocidad al recoger el boost
 }
 
 void ANavesUSFX2026Pawn::SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent)
@@ -137,3 +144,156 @@ void ANavesUSFX2026Pawn::ShotTimerExpired()
 	bCanFire = true;
 }
 
+void ANavesUSFX2026Pawn::AgregarVida()
+{
+	VidasActuales++;
+
+	// Mensaje en pantalla — igual que el libro usa GEngine->AddOnScreenDebugMessage
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.f,
+			FColor::Green,
+			FString::Printf(TEXT("Vida Extra obtenida! Vidas: %d"), VidasActuales)
+		);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("Pawn Vidas ahora = %d"), VidasActuales);
+}
+
+
+// ESCUDO  (dura 10 segundos)
+
+void ANavesUSFX2026Pawn::ActivarEscudo()
+{
+	bEscudoActivo = true;
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 5.f, FColor::Cyan,
+			TEXT("Escudo activado! (10 seg)"));
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("Pawn Escudo activado."));
+
+	// Reinicia el timer si el jugador recoge otro escudo antes de que expire
+	GetWorldTimerManager().SetTimer(
+		TimerHandle_EscudoExpira, this,
+		&ANavesUSFX2026Pawn::DesactivarEscudo, 10.f, false);
+}
+
+void ANavesUSFX2026Pawn::DesactivarEscudo()
+{
+	bEscudoActivo = false;
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 3.f, FColor::White,
+			TEXT("Escudo desactivado."));
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("Pawn: Escudo expirado."));
+}
+
+// VELOCIDAD  (dura 8 segundos)
+
+void ANavesUSFX2026Pawn::ActivarVelocidad()
+{
+	// Evita apilar el multiplicador si el jugador recoge dos seguidos
+	MoveSpeed = MoveSpeedBase * VelocidadMultiplicador;
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 5.f, FColor::Yellow,
+			FString::Printf(TEXT("Velocidad aumentada!(% .0f) por 8 seg"), MoveSpeed));
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("Pawn: Velocidad = %.0f"), MoveSpeed);
+
+	GetWorldTimerManager().SetTimer(
+		TimerHandle_VelocidadExpira, this,
+		&ANavesUSFX2026Pawn::DesactivarVelocidad, 8.f, false);
+}
+
+void ANavesUSFX2026Pawn::DesactivarVelocidad()
+{
+	MoveSpeed = MoveSpeedBase;
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 3.f, FColor::White,
+			TEXT("Velocidad restaurada."));
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("Pawn: Velocidad restaurada = %.0f"), MoveSpeed);
+}
+
+
+// MEJORA DISPARO  (dura 12 segundos — disparo al doble de cadencia)
+
+void ANavesUSFX2026Pawn::ActivarMejoraDisparo()
+{
+	bMejoraDisparoActiva = true;
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 5.f, FColor::Orange,
+			TEXT("Cadencia de disparo mejorada! (12 seg)"));
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("Pawn: MejoraDisparo activada."));
+
+	GetWorldTimerManager().SetTimer(
+		TimerHandle_MejoraDisparoExpira, this,
+		&ANavesUSFX2026Pawn::DesactivarMejoraDisparo, 12.f, false);
+}
+
+void ANavesUSFX2026Pawn::DesactivarMejoraDisparo()
+{
+	bMejoraDisparoActiva = false;
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 3.f, FColor::White,
+			TEXT("Mejora de disparo desactivada."));
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("Pawn: MejoraDisparo expirada."));
+}
+
+void ANavesUSFX2026Pawn::RecibirDanioDelCombate()
+{
+	// Si el escudo está activo, bloqueamos el ataque y no perdemos vida
+	if (bEscudoActivo)
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("¡El escudo absorbio el ataque enemigo!"));
+		}
+		return; // Salimos de la función sin restar vidas
+	}
+
+	// Si no hay escudo, perdemos una vida
+	VidasActuales--;
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, FString::Printf(TEXT("¡Impacto enemigo! Vidas restantes: %d"), VidasActuales));
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("Pawn: Se recibio daño. Vidas = %d"), VidasActuales);
+
+	// Si las vidas llegan a 0, estamos muertos
+	if (VidasActuales <= 0)
+	{
+		UE_LOG(LogTemp, Error, TEXT("Pawn: EL JUGADOR HA SIDO DESTRUIDO"));
+		// Aquí más adelante podrías poner Destroy() o llamar a la pantalla de Game Over
+	}
+}
